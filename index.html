@@ -11,6 +11,9 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:title" content="VC6 Discovery">
 <meta property="og:image" content="assets/icon-512.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/hero.jpg">
@@ -132,15 +135,11 @@ nav ul a:hover{opacity:1;color:var(--pink)}
 .st-ok{background:#7dff6a22;color:#7dff6a}.st-maybe{background:#ffc23d22;color:#ffc23d}.st-no{background:#ff4d4d22;color:#ff7b7b}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 
-.map{position:relative;overflow:hidden;cursor:grab;touch-action:none;background:#06b1cd}
+.map{position:relative;overflow:hidden;background:#5aa0b5}
+#gl{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font-size:10.5px}
 .map.drag{cursor:grabbing}
-#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-#world .base{position:absolute;left:89px;top:89px;width:2627px;height:3663px;max-width:none;user-select:none;-webkit-user-drag:none}
-#world .tl{position:absolute;left:0;top:0}
-#world .tl img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
-.pins{position:absolute;inset:0;pointer-events:none}
-.grid-l{position:absolute;left:0;top:0;margin:-7px 0 0 -6px;font:800 13px/1 ui-monospace,monospace;color:#ffffffc8;text-shadow:0 1px 4px #0007;pointer-events:none}
-.pin{position:absolute;left:0;top:0;pointer-events:auto;width:40px;height:52px;margin:-52px 0 0 -20px;transition:opacity .35s,filter .35s}
+.pin{position:relative;display:block;width:40px;height:52px;transition:opacity .35s,filter .35s}
 .pin .p{position:relative;width:40px;height:52px;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1);animation:drop .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d);filter:drop-shadow(0 6px 8px #0009)}
 .pin .p>svg.shape{position:absolute;inset:0}
 .pin .p>.ic{position:absolute;left:11px;top:9px;color:#fff}
@@ -150,12 +149,12 @@ nav ul a:hover{opacity:1;color:var(--pink)}
 .pin:hover .tt{opacity:1;transform:translateX(-50%)}
 .pin.hide{display:none}
 /* focus: pin selezionato in evidenza, gli altri sbiaditi */
-.pins.focus .pin:not(.act){opacity:.28;filter:grayscale(.7)}
-.pins.focus .pin:not(.act):hover{opacity:.9;filter:none}
+#map.focus .pin:not(.act){opacity:.28;filter:grayscale(.7)}
+#map.focus .pin:not(.act):hover{opacity:.9;filter:none}
 .pin.act{z-index:5}
 .pin.act .p{transform:scale(1.55)}
 .pin.act .tt{opacity:1;transform:translateX(-50%);bottom:88px;border-color:var(--c);box-shadow:0 0 24px color-mix(in srgb,var(--c) 40%,transparent)}
-.spot{position:absolute;left:0;top:0;width:220px;height:220px;margin:-140px 0 0 -110px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:0 0 0 200vmax rgba(6,3,14,.42),inset 0 0 40px color-mix(in srgb,var(--c) 22%,transparent);border:2px solid color-mix(in srgb,var(--c) 70%,transparent)}
+.spot{width:220px;height:220px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:0 0 0 200vmax rgba(6,3,14,.42),inset 0 0 40px color-mix(in srgb,var(--c) 22%,transparent);border:2px solid color-mix(in srgb,var(--c) 70%,transparent)}
 .spot.on{opacity:1}
 .spot::before,.spot::after{content:"";position:absolute;left:50%;top:63%;width:60px;height:22px;margin:-11px 0 0 -30px;border-radius:50%;border:3px solid var(--c);animation:ping 1.6s ease-out infinite}
 .spot::after{animation-delay:.8s}
@@ -252,8 +251,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:30px 20px 50px
       <div class="list" id="list"></div>
     </aside>
     <div class="map" id="map">
-      <div id="world"><img class="base" src="assets/leonida-map.jpg" data-i18n-alt="mapAlt" alt="Mappa ufficiale di Leonida" draggable="false"><div class="tl" data-l="1"></div><div class="tl" data-l="2"></div></div>
-      <div class="pins" id="pins"><div class="spot" id="spot"></div></div>
+      <div id="gl" role="application" data-i18n-aria="mapAlt" aria-label="Mappa di Leonida"></div>
       <div class="ctrl"><div class="grp"><button id="zin" data-i18n-tip="zin"></button><button id="zout" data-i18n-tip="zout"></button></div><div class="grp"><button id="zre" data-i18n-tip="zfit"></button></div></div>
       <div class="zhint" id="zhint"><kbd id="zkey">Ctrl</kbd> <span data-i18n="zhint">+ rotella per zoomare la mappa</span></div>
       <div class="gps" id="gps">--</div>
@@ -308,7 +306,7 @@ const CATS={
 };
 const POI=[
  // VEICOLI
- {c:"car",ic:"heli",n:"Buckingham Maverick",x:938,y:3290,z:"Southwind, molo oltre il cancello aperto (Sherwin Boatworks)",
+ {c:"car",ic:"heli",n:"Buckingham Maverick",x:936,y:3277,z:"Southwind, molo oltre il cancello aperto (Sherwin Boatworks)",
   why:"Il primo elicottero del gioco, a pochi minuti da casa di Jason e senza guardie né allarmi.",
   how:["Da Key Lento prendi la Route 1A (Sunbelt Hwy) verso ovest per ~4 km, oltre Abismo Key","Dove la strada piega a nord in Southwind, svolta a destra nel parcheggio (insegna SBW e Chicki's Tiki Bar)","Guarda a est: cancello aperto con banner MHH e cartello \"Restricted Area\"","Cammina fino all'eliporto sul molo: il Maverick giallo-nero è lì"],
   r:"Elicottero gratis dal Capitolo 1",w:"Se superi la svolta finisci a Mile Zero: lì sparano a vista.",s:"pro-gamer.gg, leonipedia.com, gmtreks.com"},
@@ -322,63 +320,63 @@ const POI=[
   r:"Tank + jet da combattimento",w:"3–5 stelle a seconda delle fonti.",s:"leonidamaps.app, leonipedia.com, thegta6map.com"},
  {c:"car",ic:"plane",n:"Jet di linea al VCIA",x:1560,y:2190,z:"Vice City International Airport, ovest di Vice-Dale County",
   why:"Un jet commerciale vero, sulle piste a cuneo dell'aeroporto.",how:["Entra in pista","Sali su un jet parcheggiato","Ingrana la retromarcia prima che i mezzi di terra si infilino sotto le ruote"],r:"Jet di linea",w:"Ha un tracker: wanted e caccia ti inseguono.",s:"leonipedia.com, pro-gamer.gg"},
- {c:"car",n:"Auto verde stile Paul Walker",x:2160,y:1868,z:"Garage di una villa, Vespucci Island (Rialto Islands)",
+ {c:"car",n:"Auto verde stile Paul Walker",g:[611.7,1220.0],x:2160,y:1868,z:"Garage di una villa, Vespucci Island (Rialto Islands)",
   why:"Tributo a Fast & Furious: tuner verde stile Eclipse '95, con battuta su Toy Story nel bagagliaio.",
   how:["Disponibile appena si apre il free roam","Entra nel garage della villa (scatta l'allarme)","Portala a un Pay 'n' Spray per registrarla"],r:"Auto iconica + easter egg",s:"detonated.com, leonidamaps.app, thegta6map.com"},
- {c:"car",n:"Emerus Royal Ruby",x:2186,y:1848,z:"Garage con patio, Vespucci Island",
+ {c:"car",n:"Emerus Royal Ruby",g:[501.7,1212.3],x:2186,y:1848,z:"Garage con patio, Vespucci Island",
   why:"Supercar stile McLaren in livrea rossa, tra le più veloci trovate finora.",
   how:["Supera di soppiatto le guardie al cancello","Scavalca la siepe","Entra nel garage del patio"],r:"Supercar top di gamma",s:"detonated.com"},
- {c:"car",n:"Supercar d'oro (stile Aventador)",x:2372,y:1672,z:"Crimsonpalms Condominiums, Washington Island, sotto un balcone lato spiaggia",
+ {c:"car",n:"Supercar d'oro (stile Aventador)",g:[1639.3,2565.3],x:2372,y:1672,z:"Crimsonpalms Condominiums, Washington Island, sotto un balcone lato spiaggia",
   why:"Livrea oro massiccio: il pezzo da foto per eccellenza.",how:["Raggiungi i Crimsonpalms Condominiums","Cercala sotto il balcone lato spiaggia"],r:"Supercar oro",s:"detonated.com"},
- {c:"car",n:"Pegassi Toros oro (Casanova)",x:2232,y:1842,z:"Villa in fondo a Casanova Island",
+ {c:"car",n:"Pegassi Toros oro (Casanova)",x:2232,y:1825,z:"Villa in fondo a Casanova Island",
   why:"SUV in livrea oro, variante unica. Da non confondere con la Charred Toros di La Perle.",how:["Vai alla casa al centro-sud di Casanova Island","Entra nel garage della tenuta"],r:"Variante unica",s:"detonated.com"},
- {c:"car",n:"McLaren viola al nitro",x:2168,y:2040,z:"Chatfield Storage and Logistics, Waxman Island",
+ {c:"car",n:"McLaren viola al nitro",g:[97.3,367.5],x:2168,y:2040,z:"Chatfield Storage and Logistics, Waxman Island",
   why:"Supercar con nitro già montato, dentro una crime location.",how:["Raggiungi Waxman Island","Ripulisci la Chatfield Storage and Logistics","Il veicolo è nell'area interna"],r:"Supercar con nitro",s:"detonated.com"},
  {c:"car",n:"McLaren nera con neon rossi",x:2255,y:2120,z:"Container giallo, Port Vice City",
   why:"Auto nascosta in un container: niente guardie, serve solo lo strumento giusto.",how:["Serve il Cut Tool (Capitolo 3)","Trova il container giallo al porto","Taglia il lucchetto e portala in un garage del safehouse"],r:"Supercar nascosta",s:"detonated.com, sportskeeda.com"},
- {c:"car",n:"Pegassi Infernus",x:1950,y:1915,z:"Garage della polizia di Crosstown (alcune fonti: garage aperto ad Ambrosia)",
+ {c:"car",n:"Pegassi Infernus",g:[-834.2,783.0],x:1950,y:1915,z:"Crosstown, posizione della lista di Randy (alcune fonti: garage aperto ad Ambrosia)",
   why:"Il classico della serie. Location contesa tra le guide.",how:["Clona le chiavi (key cloning)","Esci in fretta: ha un tracker","Rimuovi il tracker da Randy (Capitolo 3)"],r:"Supercar classica",w:"Posizione non confermata in modo univoco.",s:"leonidamaps.app, gta6route.com"},
- {c:"car",n:"Bravado Gauntlet Hellfire",x:1600,y:2688,z:"Sfasciacarrozze gang, Galerina St, Hamlet (est del Boone Speedway)",
+ {c:"car",n:"Bravado Gauntlet Hellfire",g:[-2486.9,-3411.8],x:1600,y:2688,z:"Nova Auto Junkyard, Hamlet (est del Boone Speedway)",
   why:"Muscle car tra le più potenti, disponibile presto.",how:["Clona le chiavi","Lo sfasciacarrozze è sorvegliato: preparati allo scontro"],r:"Muscle car",s:"leonidamaps.app"},
- {c:"car",n:"Hypercar su rimorchio",x:1528,y:2675,z:"Boone Speedway, Hamlet",
+ {c:"car",n:"Hypercar su rimorchio",g:[-3118.0,-3378.0],x:1528,y:2675,z:"Boone Speedway, Hamlet",
   why:"Hypercar stile Bugatti parcheggiata su un rimorchio del circuito.",how:["Raggiungi il Boone Speedway","Rubala dal rimorchio","Ha un tracker: rimuovilo prima di registrarla"],r:"Hypercar",s:"detonated.com"},
- {c:"car",n:"Canis Kamacho \"Gunrunner\"",x:1745,y:2060,z:"Leonida Carrier Warehouse, West Vice City (garage sul retro)",
+ {c:"car",n:"Canis Kamacho \"Gunrunner\"",g:[-2318.4,680.3],x:1745,y:2060,z:"Leonida Carrier Warehouse, West Vice City (garage sul retro)",
   why:"Fuoristrada armato, registrabile a basso costo.",how:["Ripulisci il magazzino","Prendilo dal garage sul retro","Registralo al Pay 'n' Spray (~$9.000)"],r:"Truck da guerra",w:"Posizione indicativa (zona ovest di Vice City).",s:"detonated.com"},
- {c:"car",ic:"plane",n:"Duster (aereo agricolo)",x:1555,y:2878,z:"Pista lungo Boundary Road, Pelican Valley, vicino alla casa di Jason",
+ {c:"car",ic:"plane",n:"Duster (aereo agricolo)",g:[-2768.1,-4268.3],x:1555,y:2878,z:"Pista lungo Boundary Road, Pelican Valley, vicino alla casa di Jason",
   why:"Primo aereo del gioco, praticamente sotto casa. Respawna.",how:["Completa \"Gone Fishing\" (Capitolo 1)","Vai alla pista su Boundary Road","Se non c'è, prova un'altra pista"],r:"Aereo early game",s:"leonidamaps.app, leonipedia.com"},
  {c:"car",ic:"plane",n:"Piccoli aerei di Wild Hog Point",x:745,y:1448,z:"Wild Hog Airfield, Wild Hog Point (Port Gellhorn)",
   why:"Aerei liberi senza combattere.",how:["Raggiungi il Wild Hog Airfield","Prendi un aereo (non ricompaiono se li perdi)"],r:"Aereo gratis",w:"Non respawnano.",s:"leonidamaps.app"},
  {c:"car",ic:"plane",n:"Mallard di Kyle",x:1360,y:1520,z:"Fattoria di Kyle McKittrick, Kelly County est",
   why:"Secondo le guide è l'unico aereo che puoi tenere davvero.",how:["Completa le missioni secondarie di Kyle","Ritira il Mallard alla fattoria"],r:"Aereo permanente",w:"Posizione indicativa (Kelly County est).",s:"leonidamaps.app"},
- {c:"car",n:"Pegassi Gold Rush Tempesta",x:2412,y:1992,z:"In strada davanti all'hotel Cirque de Cuisine, Shore Drive, Ocean Beach",
+ {c:"car",n:"Pegassi Gold Rush Tempesta",g:[1978.4,805.9],x:2412,y:1992,z:"In strada davanti all'hotel Cirque de Cuisine, Shore Drive, Ocean Beach",
   why:"Supercar dorata del set \"Blinged Up\" ed è nella wish list di Randy: rubarla paga doppio.",
   how:["Sblocca il Key Cloner (Cap. 3, missione \"Clonin' Keys, Makin' Gs\")","Raggiungi il Cirque de Cuisine su Shore Drive","Clona le chiavi e parti: ha un tracker avanzato","Consegnala a Randy oppure registrala (~$38.750)"],
   r:"Supercar oro (rivendita ~$16.300)",s:"gtaculture.com, sweatschool.app"},
- {c:"car",n:"Pegassi Valiant Tempesta (polizia)",x:2405,y:1765,z:"Cortile davanti al Vice Museum of Art, South Washington Beach",
+ {c:"car",n:"Pegassi Valiant Tempesta (polizia)",g:[1830.5,1448.6],x:2405,y:1765,z:"Cortile davanti al Vice Museum of Art, South Washington Beach",
   why:"La supercar della polizia: nera con livrea \"Emergency Call 911\".",
   how:["Serve il Key Cloner (Cap. 3)","Vai al cortile del Vice Museum of Art (una guida la vede in piazza alle 8:30)","Clona le chiavi: all'accensione prendi 2 stelle","Ha un tracker avanzato"],
   r:"Supercar della polizia",w:"Wanted immediato a 2 stelle.",s:"sweatschool.app, gtaculture.com"},
- {c:"car",ic:"moto",n:"LCC Monarch Avarus",x:1838,y:1478,z:"The Thirsty Wolf (bar dei biker), SR-27, Belville nord",
+ {c:"car",ic:"moto",n:"LCC Monarch Avarus",g:[-2028.6,3930.2],x:1838,y:1478,z:"The Thirsty Wolf (bar dei biker), SR-27, Belville nord",
   why:"Chopper custom libera, senza Key Cloner.",
   how:["Raggiungi il Thirsty Wolf sulla SR-27","Gira sul retro, lato nord-ovest","La moto è in una tettoia aperta: circa 10 biker nel cortile"],
   r:"Chopper custom",w:"Un'altra guida la mette in un cortile recintato a est di Ambrosia.",s:"sweatschool.app, gtaculture.com"},
  {c:"car",ic:"moto",n:"Western \"Peacock\" Sovereign",x:1150,y:2560,z:"Retrobottega di un minimarket, Grassrivers",
   why:"Sovereign 107 custom nascosta in un retrobottega.",how:["Entra nel minimarket di Grassrivers","Passa nel retrobottega"],r:"Moto custom",w:"Posizione indicativa dentro Grassrivers.",s:"sweatschool.app"},
- {c:"car",ic:"boat",n:"Calder Mosaic Dibnah (yacht)",x:2395,y:2298,z:"Molo di Dalton Island, al largo di Vice Beach",
+ {c:"car",ic:"boat",n:"Calder Mosaic Dibnah (yacht)",g:[1550,-1613],x:2395,y:2298,z:"Molo di Dalton Island, al largo di Vice Beach",
   why:"Barca Ultra-Luxe ormeggiata e libera: la più elegante delle Keys.",how:["Raggiungi il molo di Dalton Island","Sali e parti"],r:"Barca di lusso",w:"Le barche di solito non si registrano: usala e lasciala.",s:"sweatschool.app"},
- {c:"car",n:"Ville di Starfish Island (Dubsta, Furia, Comet)",x:2185,y:1968,z:"Ville recintate di Starfish Island",
+ {c:"car",n:"Ville di Starfish Island (Dubsta, Furia, Comet)",g:[903.5,645.3],x:2185,y:1968,z:"Ville recintate di Starfish Island",
   why:"Tre auto rare a pochi metri: Benefactor Dubsta (stile G-Wagon), Piccia Big Cat Furia leopardata e Pfister Comet verde.",
   how:["Serve il Key Cloner (Cap. 3)","Dubsta nel garage, accanto a una Vitello e una RSX: è l'unica col tracker normale, registrala (~$20.750)","Furia nel cortile accanto alla fontana: tracker avanzato, la vuole Randy","Comet in fondo al vialetto, davanti ai due garage"],
   r:"3 auto rare in un colpo",s:"gtaculture.com, sweatschool.app, gtabay.com"},
- {c:"car",n:"Truffade Thrax (hypercar)",x:2208,y:2006,z:"Garage della grande villa su Sabal Cir, lato sud di Starfish Island",
+ {c:"car",n:"Truffade Thrax (hypercar)",g:[814.0,428.3],x:2208,y:2006,z:"Garage della grande villa su Sabal Cir, lato sud di Starfish Island",
   why:"Hypercar stile Bugatti senza tracker, sbloccata da una caccia ai tag.",
   how:["Scansiona 10 tag \"No Flusher\" in giro per la città","Vai al magazzino indicato: biglietto sulla saracinesca","Codice del tastierino: 8554013","Il garage della villa si apre"],
   r:"Hypercar senza tracker (registrazione $70.000)",s:"gtaculture.com, sweatschool.app"},
- {c:"car",n:"Pegassi Charred Toros",x:1905,y:1792,z:"Giardino della La Perle Trap House, NW 10th Ave, La Perle",
+ {c:"car",n:"Pegassi Charred Toros",g:[-771.0,1709.8],x:1905,y:1792,z:"Giardino della La Perle Trap House, NW 10th Ave, La Perle",
   why:"SUV oro e nero subito disponibile: niente allarme, niente tracker, niente Key Cloner.",
   how:["Raggiungi la trap house di La Perle","È una casa di gang: preparati","Registrala da Moses dal Cap. 2 (~$8.950)"],
   r:"SUV di lusso (rivendita ~$20.950)",s:"gtaculture.com, sweatschool.app"},
- {c:"car",n:"Buckingham Bourbon Windsor",x:2018,y:1728,z:"Sound4Sound Studio, Stockyard (studio fotografico, angolo nord-ovest)",
+ {c:"car",n:"Buckingham Bourbon Windsor",g:[-408.5,1928.6],x:2018,y:1728,z:"Sound4Sound Studio, Stockyard (studio fotografico, angolo nord-ovest)",
   why:"Cabrio d'oro sbloccata dentro uno studio di registrazione.",
   how:["Entra dalle doppie porte sul lato ovest","Studio fotografico, angolo nord-ovest","La saracinesca si apre da sola: la gang San4San apre il fuoco"],
   r:"Cabrio oro",s:"sweatschool.app, gtaculture.com"},
@@ -388,17 +386,17 @@ const POI=[
   why:"Miglior bottino early game, senza combattere: la gang è già morta quando arrivi.",
   how:["Cassetta gialla fuori: occhiali da sole per Jason","Dentro: perquisisci i corpi, prendi le armi","Stash bag (banconote segnate), coca nei furgoni-orsacchiotto e negli uffici","Apri la cassaforte: contanti, coca e carta Leroy Rook","Alza la saracinesca sul retro: altro furgone con coca"],
   r:"~$13.000 + carta collezionabile (~$6.000 al banco dei pegni)",w:"Banconote segnate da vendere a Brian's Lockup.",s:"beebom.com, redbull.com, sixafterdark.com"},
- {c:"money",n:"Three Sheets: sfiato del generatore",x:1598,y:3175,z:"Negozio di liquori Three Sheets, Key Lento",
+ {c:"money",n:"Three Sheets: sfiato del generatore",g:[-2476.3,-5972.1],x:1598,y:3175,z:"Negozio di liquori Three Sheets, Key Lento",
   why:"Stash nascosta legata a una missione, più cassaforte nel retro.",
   how:["Accetta la richiesta di Shirley (rum Salty Squid)","Indaga sui rumori nel retro: il commesso ti blocca","Scavalca la recinzione ed elimina le guardie del cortile","Parla col pappagallo rosso: indica lo sfiato vicino al generatore","Poi apri la cassaforte nel back office"],
   r:"$1.200–1.500 dallo sfiato + cassaforte ($900 fino a oltre $6.000)",w:"C'è uno scontro: deposita i contanti prima.",s:"redbull.com, beebom.com, sixafterdark.com"},
- {c:"money",n:"Motel con la tigre",x:1490,y:2740,z:"Manatee Motel, sud-ovest di Hamlet",
+ {c:"money",n:"Motel con la tigre",g:[-3016.7,-4114.4],x:1490,y:2740,z:"Manatee Motel, sud-ovest di Hamlet",
   why:"Cassaforte, coca e un fucile da cecchino gratis. Con una tigre di mezzo.",
-  how:["Segui le urla: una tigre attacca un uomo","Prendi il fucile a pompa dietro l'edificio e gestisci la tigre","Apri la cassaforte, prendi coca e contanti","Cassa armi: Laird 350 Sniper Rifle"],r:"Cassaforte >$1.000 + ~$640 coca + sniper",w:"Posizione indicativa (sud/sud-ovest di Hamlet).",s:"beebom.com, redbull.com"},
- {c:"money",n:"Immersioni del tesoro di Kenton",x:1300,y:3260,z:"Icone viola del tesoro, acque delle Leonida Keys",
+  how:["Segui le urla: una tigre attacca un uomo","Prendi il fucile a pompa dietro l'edificio e gestisci la tigre","Apri la cassaforte, prendi coca e contanti","Cassa armi: Laird 350 Sniper Rifle"],r:"Cassaforte >$1.000 + ~$640 coca + sniper",s:"beebom.com, redbull.com"},
+ {c:"money",n:"Immersioni del tesoro di Kenton",g:[-2578.4,-6807.7],x:1300,y:3260,z:"Relitti delle Leonida Keys (qui: Urca de Cinco Torres)",
   why:"Il farm ripetibile più pulito: niente rapine, niente sparatorie.",how:["Sblocca Kenton (amico di Brian)","Muta e scanner, segui le icone viola","Raccogli monete d'oro (~$200 l'una), candelabri, forzieri","Rivendi tutto a Kenton"],
   r:"~$2.000–2.600 a caccia",w:"Squali. Senza permesso di recupero arrivano le autorità.",s:"beebom.com, redbull.com, sixafterdark.com"},
- {c:"money",n:"Kingfisher Fishing Shacks",x:1480,y:3080,z:"Accampamento a nord-ovest di Key Lento (Gambit Bay)",
+ {c:"money",n:"Kingfisher Fishing Shacks",g:[-4504.7,-4432.5],x:1480,y:3080,z:"Accampamento a nord-ovest di Key Lento (Gambit Bay)",
   why:"Bottino e arma unica in un colpo solo, già nel Capitolo 1.",how:["Elimina i nemici del campo","Perquisisci tutti e metti la merce nel borsone","Casa sul molo lato ovest: icona arma d'oro sulla minimappa"],r:"~$2.000 + variante arma unica",s:"redbull.com"},
  {c:"money",n:"Compound Kingfisher",x:1235,y:2600,z:"Grassrivers, si arriva in barca",
   why:"Rapina di Donnie con fucile da caccia gratis.",how:["Donnie ti propone il colpo","Arriva in barca, elimina le guardie del molo","Edificio vicino all'acqua: cassa armi sulla scrivania","Raccogli la merce e vendila a Brian's Lockup"],r:"Contanti + merce + Kingfisher W22",w:"Posizione indicativa dentro Grassrivers.",s:"beebom.com"},
@@ -406,27 +404,27 @@ const POI=[
   why:"Droga a terra sotto il relitto: evento casuale ma frequente.",how:["Segui il fumo dell'aereo precipitato","Cerca sotto il relitto in fiamme","Saccheggia il cadavere vicino (pistola lanciarazzi)","Scappa prima di criminali e polizia"],r:"~$1.000 di merce a sito",s:"beebom.com, sixafterdark.com"},
  {c:"money",n:"Palafitta di Corsair Key",x:1960,y:2765,z:"Palafitta più a nord, a nord-est di Corsair Key",
   why:"Asse del pavimento con soldi nascosti, come quella in casa di Jason.",how:["Arriva in barca","Usa la Focus Mode","Solleva l'asse allentata"],r:"Contanti + droga",s:"redbull.com, keengamer.com"},
- {c:"money",n:"Furti d'auto per Moses",x:880,y:1470,z:"Officina di Moses Watkins, Port Gellhorn",
+ {c:"money",n:"Furti d'auto per Moses",g:[-6443.2,3284.5],x:880,y:1470,z:"Officina di Moses Watkins, Port Gellhorn",
   why:"Dal Capitolo 2 è uno dei modi migliori di fare soldi puliti.",how:["Usa lo slim jim di Moses: niente allarmi","Ruba l'auto richiesta, non vicino al garage","Niente tracker montati","Consegna senza danni per il bonus"],r:"$1.000–20.000 ad auto",w:"Posizione indicativa dentro Port Gellhorn.",s:"redbull.com, beebom.com"},
- {c:"money",n:"Demolition Derby",x:1515,y:1180,z:"Ambrosia Raceway Park",
+ {c:"money",n:"Demolition Derby",g:[-2945.0,4722.0],x:1515,y:1180,z:"Ambrosia Raceway Park",
   why:"Soldi legali e divertimento puro.",how:["Iscriviti al derby","Resta l'ultima auto in piedi"],r:"$3.800–6.300 a vittoria",s:"redbull.com"},
- {c:"money",n:"Filiale Fleeca di Key Lento",x:1630,y:3150,z:"Key Lento",
+ {c:"money",n:"Filiale Fleeca di Key Lento",g:[-2694.9,-6143.5],x:1630,y:3150,z:"Key Lento",
   why:"Qui apri il conto con \"Buck Me\": proteggi i soldi da morte e arresto.",how:["Gioca la missione \"Buck Me\" (Capitolo 1)","Deposita spesso","Dal Capitolo 3: 14 banche piccole ($5k–45k); Cap. 4: caveau ($65k–205k)"],r:"Sicurezza del bottino",s:"redbull.com"},
- {c:"money",n:"Brian's Lockup (ricettatore)",x:1562,y:3218,z:"Sud-ovest di Key Lento",
+ {c:"money",n:"Brian's Lockup (ricettatore)",g:[-3253.3,-6553.1],x:1562,y:3218,z:"Sud-ovest di Key Lento",
   why:"Qui trasformi banconote segnate e droga in soldi puliti.",how:["Porta la stash bag al lockup","Lasciala lì","Il giorno dopo i soldi arrivano nella cassetta della posta"],r:"Vendita bottino",s:"ofzenandcomputing.com, beebom.com"},
- {c:"money",n:"Pay 'n' Spray di Ocean Beach",x:2395,y:2030,z:"Ocean Beach, Vice City",
-  why:"Rivendi le auto rubate o registrale per tenerle.",how:["Porta un'auto rubata senza tracker","Riverniciala","Vendila o registrala"],r:"Soldi dalle auto rubate",w:"Posizione indicativa dentro Ocean Beach.",s:"ofzenandcomputing.com"},
+ {c:"money",n:"Pay 'n' Spray di Ocean Beach",g:[1832.1,916.1],x:2395,y:2030,z:"Ocean Beach, Vice City",
+  why:"Rivendi le auto rubate o registrale per tenerle.",how:["Porta un'auto rubata senza tracker","Riverniciala","Vendila o registrala"],r:"Soldi dalle auto rubate",s:"ofzenandcomputing.com"},
 
  // GLITCH
  {c:"glitch",n:"Duplicazione stash bag (accovacciato)",x:1722,y:2622,z:"Ovunque hai una stash bag. Consigliato: subito dopo il magazzino di South Vice-Dale",st:"ok",
   why:"Il money glitch più famoso: il valore della borsa sale a ogni ripetizione.",
   how:["Prendi una stash bag","Accovacciati","Lasciala cadere dalla ruota oggetti","Guardala e raccoglila restando accovacciato","Ripeti finché il valore smette di salire (8–12 volte)"],
   r:"~$10k → ~$300k per borsa; due borse >$500k in pochi minuti",w:"Funzionante dopo la patch del 30 nov secondo un solo test. Probabile fix a breve.",s:"insider-gaming.com, meowdb.com, sportskeeda.com"},
- {c:"glitch",n:"Loop di Apollo Aggregates (\"Red Barn\")",x:1640,y:2620,z:"Apollo Aggregates, il fienile/magazzino rosso a est di Hamlet (vicino alle tre piscine)",st:"ok",
+ {c:"glitch",n:"Loop di Apollo Aggregates (\"Red Barn\")",g:[-1922.5,795.8],x:1640,y:2620,z:"Apollo Aggregates, Vice City ovest (Balsero)",st:"ok",
   why:"Il bottino ricompare dopo salva/carica: farm infinito dal Capitolo 2.",
   how:["Arriva con un pickup (tiene 4 borse)","Prendi coca (furgone-orsacchiotto, uffici, cassaforte) e banconote segnate","Metti le borse nell'auto","Pausa → Gioco → Salva su uno slot, poi Carica lo stesso slot","Le borse restano in auto, il bottino è tornato: ripeti","Alternativa: allontanati ~800 m e torna"],
-  r:"~$11.000 primo giro, $4.000–10.000 i successivi",w:"Sopravvissuto alla patch del 30 nov secondo più testate. Posizione indicativa a est di Hamlet.",s:"meowdb.com, notebookcheck.net, destructoid.com, thenerdstash.com"},
- {c:"glitch",n:"Reset rapine nei negozi",x:1660,y:3040,z:"Negozi vicino alla casa di Jason (Key Lento nord)",st:"maybe",
+  r:"~$11.000 primo giro, $4.000–10.000 i successivi",w:"Sopravvissuto alla patch del 30 nov secondo più testate. Alcune guide lo mettono vicino a Hamlet: qui c'è la posizione di Apollo Aggregates nel gioco.",s:"meowdb.com, notebookcheck.net, destructoid.com, thenerdstash.com"},
+ {c:"glitch",n:"Reset rapine nei negozi",g:[-2000.4,-5352.6],x:1660,y:3040,z:"Negozi di Key Lento (qui: 247 di Key Lento)",st:"maybe",
   why:"Riapre i negozi già rapinati per svaligiarli di nuovo.",
   how:["Rapina i negozi (sulla mappa risultano chiusi)","Avvia una missione che parte con cutscene e scegli Riavvia missione","Pausa → Abbandona missione","I negozi risultano di nuovo aperti"],
   r:"Rapine ripetibili",w:"Segnalazioni contrastanti; la patch del 30 nov ha toccato la chiusura dei negozi.",s:"meowdb.com"},
@@ -434,15 +432,15 @@ const POI=[
   why:"Entri in edifici chiusi e sotto la mappa.",
   how:["SALVA prima","Accovacciati in un angolo stretto o infila un'auto di sbieco in una fessura","Tira fuori il telefono: entri nel muro","Cammina dietro: spesso cadi sotto la mappa e il gioco ti rimette a piedi"],
   r:"Esplorazione fuori dai limiti",w:"La variante \"sotto la mappa\" non ha ritorno: ricarica il salvataggio.",s:"meowdb.com"},
- {c:"glitch",n:"Glitch vestiti: Jason senza pantaloni",x:2428,y:2045,z:"Negozio Nola, Ocean Beach (prima tappa: Alpha Sports, Waning Sands)",st:"ok",
+ {c:"glitch",n:"Glitch vestiti: Jason senza pantaloni",g:[1754.1,-147.1],x:2428,y:2045,z:"Nola, Ocean Beach sud (prima tappa: Alpha Sports, Waning Sands)",st:"ok",
   why:"Glitch dei vestiti che toglie la parte di sotto a Jason, in free roam.",
   how:["Alpha Sports a Waning Sands: compra e indossa l'outfit \"Alpha Sports gear\"","Nola a Ocean Beach: compra almeno 2 giacche da abito (Suit), poi compra e indossa la camicia \"Nola Finery\"","Usa i camerini del negozio, non l'armadio di casa","Camicie → Hawaiian → stile 1 di 2 (abbottonata): indossa, poi Rimuovi (A/X). Resti in canottiera","Outfit → \"Alpha Sports gear\": indossa","Giacche → Suit → conferma la PRIMA che compare ed esci dal menu","Se non va: rimetti la Nola Finery e ripeti"],
   r:"Jason senza pantaloni in free roam",w:"Contenuto per adulti (18+). Non si salva: si annulla se ricarichi. Testato sulla patch 1.03.0.",s:"YouTube: DPJ, \"NEW BOTTOMLESS Jason & Lucia GLITCH\""},
- {c:"glitch",n:"Glitch vestiti: Lucia senza pantaloni",x:905,y:1560,z:"Bargain World a sud di Port Gellhorn + un camerino qualsiasi",st:"ok",
+ {c:"glitch",n:"Glitch vestiti: Lucia senza pantaloni",g:[-6366.4,2774.5],x:905,y:1560,z:"Bargain World a sud di Port Gellhorn + un camerino qualsiasi",st:"ok",
   why:"Stesso trucco per Lucia, ancora attivo dopo l'ultima patch.",
   how:["Deluge Swimwear: shorts \"Open Denim Cuffs\" (Medium Faded Indigo) e un costume intero","Reggiseno sportivo Eris Origins grigio (quello che funziona sempre)","Bargain World: giacca di jeans \"Va Va Voom\"","Vai in un camerino di un negozio, non a casa","Indossa gli shorts, poi un costume intero qualsiasi","Giacche → Denim → Va Va Voom, stile 1 di 3 (aperta)","Reggiseno sportivo Eris Origins, stile 1 di 2: indossa ed esci dal menu"],
-  r:"Lucia senza pantaloni in free roam",w:"Contenuto per adulti (18+). Se lo fai a casa si annulla appena esci. Testato sulla patch 1.03.0. Bargain World: posizione indicativa.",s:"YouTube: DPJ, \"NEW BOTTOMLESS Jason & Lucia GLITCH\""},
- {c:"glitch",n:"Glitch vestiti: Lucia senza top",x:925,y:1578,z:"Bargain World a sud di Port Gellhorn",st:"no",
+  r:"Lucia senza pantaloni in free roam",w:"Contenuto per adulti (18+). Se lo fai a casa si annulla appena esci. Testato sulla patch 1.03.0.",s:"YouTube: DPJ, \"NEW BOTTOMLESS Jason & Lucia GLITCH\""},
+ {c:"glitch",n:"Glitch vestiti: Lucia senza top",g:[-6340.0,2752.0],x:925,y:1578,z:"Bargain World a sud di Port Gellhorn",st:"no",
   why:"Toglieva il top a Lucia e restava attivo anche nei cambi personaggio e nelle cutscene.",
   how:["Armeria: giubbotti antiproiettile e granate","Bargain World: una giacca di jeans qualsiasi","Camerino: togli tutti i top sotto finché la giacca appare chiusa; salva l'outfit in uno slot vuoto e anche nel bagagliaio, insieme a un altro outfit","Al bagagliaio: indossa l'altro outfit, poi il giubbotto, poi l'outfit salvato","Torna al camerino: alterna rimuovi/aggiungi l'outfit dal bagagliaio premendo giù sul D-pad, finché compare un outfit casuale","Fuori: lancia una granata vicino a te per distruggere il giubbotto"],
   r:"Lucia senza top (prima della patch)",w:"Contenuto per adulti (18+). Chiuso dalla patch 1.03.0 secondo DPJ.",s:"YouTube: Everything Glitches, \"NEW GTA 6 LUCIA TOPLESS GLITCH\"; DPJ"},
@@ -456,13 +454,13 @@ const POI=[
  // SEGRETI
  {c:"secret",n:"Il nido delle uova di Pasqua",x:1900,y:2180,z:"Cima della torre radio/TV più alta di Vice-Dale County",
   why:"Un easter egg letterale: un nido pieno di uova dipinte.",how:["Sali le scale della torre (6–15 minuti)","Prendi un uovo dal nido","Lancialo giù a piena potenza: cutscene con un agente immobiliare","Dalla cima parte anche un base jump"],r:"Cutscene segreta",w:"Posizione indicativa dentro Vice-Dale County.",s:"thegta6map.com, redbull.com, gtaside.com"},
- {c:"secret",n:"Skunk Ape (Bigfoot)",x:1365,y:2755,z:"Gullet Marsh, vicino a Cottonmouth Lake",
+ {c:"secret",n:"Skunk Ape (Bigfoot)",g:[-4007.9,-3500.4],x:1365,y:2755,z:"Gullet Marsh, vicino a Cottonmouth Lake",
   why:"Il segreto più cercato del gioco.",how:["Trova i volantini (uno allo Skeeter's Bar di Hamlet) che portano a Kirk","Missione \"Search for the Skunk Ape\": solo di notte","Segui la creatura dalla carcassa di cervo al santuario-totem","I fumi ti stordiscono: ne vedi la sagoma"],r:"Avvistamento + missione",s:"thegta6map.com, redbull.com"},
- {c:"secret",n:"Rapimento UFO e alieno da liberare",x:1000,y:1420,z:"Strada di campagna a est di Port Gellhorn, vicino allo Starlet Motel (Kelly County)",
+ {c:"secret",n:"Rapimento UFO e alieno da liberare",g:[-5650.8,5690.6],x:1000,y:1420,z:"Auto abbandonata a bordo strada, nord-est di Port Gellhorn (seconda posizione possibile: sud di Gellhorn)",
   why:"Ti rapiscono gli alieni, e liberarne uno dà un boost permanente.",
   how:["Dal Capitolo 2, verso le 2:00 di notte","Cerca un'auto ferma con portiere aperte, segui la scia nel bosco","Una donna in un raggio di luce: l'UFO ti prende","Ti svegli 3 giorni dopo: trofeo \"The Truth Is Out There\"","Continua a dormire: sogno-puzzle sull'astronave, poi struttura segreta nel sud (codice conteso: 2314)"],
   r:"Trofeo + boost permanente a salute, stamina e focus",w:"Se l'auto non c'è, riprova un'altra notte.",s:"redbull.com, thegta6map.com, gtaside.com"},
- {c:"secret",n:"Portale per la Vice City del 2002",x:1765,y:2735,z:"Reattore 2, Turtle Head (T.H.) Power Station. Si parte dalla torre radio di Key Lento",
+ {c:"secret",n:"Portale per la Vice City del 2002",g:[-1584.6,-3592.2],x:1765,y:2735,z:"Reattore 2, Turtle Head (T.H.) Power Station. Si parte dalla torre radio di Key Lento",
   why:"Un viaggio nella Vice City di vent'anni prima, con ricompensa da collezionisti.",
   how:["Accendi la TV in cima alla torre radio di Key Lento","Trova le 12 sottostazioni LPL (guidando, niente viaggio rapido)","Le loro luci blu compongono un vecchio cheat","Vai al Reattore 2 della T.H. Power Station tra le 19:00 e le 6:00"],
   r:"Camicia hawaiana blu di Tommy Vercetti + la sua moto",s:"thegta6map.com, gtaside.com"},
@@ -474,13 +472,13 @@ const POI=[
   why:"Un cane con gli occhialini su una moto d'acqua ti salva in mare.",how:["Nuota o vai alla deriva lontano dalla costa finché senti abbaiare","Resta a bordo: ti porta sull'isola dei cani","Scava un portafoglio"],r:"$1.218 + occhiali da sole",s:"thegta6map.com, redbull.com"},
  {c:"secret",n:"Appartamento di Dexter",x:2345,y:1655,z:"Washington Island, vicino a Top Fun Drones (torre scale cilindrica)",
   why:"Tributo a Dexter: kit completo sul tetto e una barca stile \"Slice of Life\".",how:["Sali sul tetto della torre","Apri la cassetta: siringa, coltello, nastro, corda","Guarda il molo"],r:"Easter egg",s:"thegta6map.com, gtaside.com"},
- {c:"secret",n:"Il clown dell'ascensore",x:2330,y:1960,z:"Edificio Haymarket, lato ovest di Vice Beach / Ocean Beach",
+ {c:"secret",n:"Il clown dell'ascensore",g:[1249.7,513.4],x:2330,y:1960,z:"Edificio Haymarket, lato ovest di Vice Beach / Ocean Beach",
   why:"Jumpscare horror: palloncini, buio, un clown con la lama.",how:["Notte fonda (00–03 circa)","Ascensore con cartello \"Out of Order\" e palloncini"],r:"Jumpscare (nessun danno)",s:"thegta6map.com, redbull.com"},
- {c:"secret",n:"Marbelle Hotel (tributo Silent Hill)",x:1955,y:1945,z:"Hotel sbarrato, Crosstown sud (entra dal retro)",
+ {c:"secret",n:"Marbelle Hotel (tributo Silent Hill)",g:[-652.3,662.8],x:1955,y:1945,z:"Hotel sbarrato, Crosstown sud (entra dal retro)",
   why:"Scene horror, nebbia, e una cassaforte con codice.",how:["Sali sul tetto e leggi la Old Note","Scritte rosse e nebbia","Codice 955214 per la cassaforte al piano terra"],r:"Contanti + orologio Crowex Ambassador",s:"gtaside.com, thegta6map.com"},
  {c:"secret",n:"La caccia di Hyde Island",x:1605,y:450,z:"Hyde Island, foce del Moreau River (Lummox County), in barca",
   why:"Vieni cacciato come una preda: sopravvivi e vinci un fucile unico.",how:["Sbarca da solo e cammina all'interno","Un dardo ti stordisce: collare esplosivo","Uccidi il cacciatore corazzato con visore notturno e cane"],r:"Sniper Island Poacher FF-50 + contanti",w:"Se scappi a nuoto il collare esplode.",s:"thegta6map.com, gtaside.com"},
- {c:"secret",n:"Il granchio mutante",x:1335,y:2785,z:"Avamposto di ricerca, Gullet Marsh",
+ {c:"secret",n:"Il granchio mutante",g:[-3973.5,-4096.5],x:1335,y:2785,z:"Avamposto di ricerca, Gullet Marsh",
   why:"Cutscene dedicata con un granchio gigante.",how:["Riattiva la corrente dal quadro fuori","Leggi il diario sul computer","Distogli lo sguardo dallo schermo"],r:"Cutscene segreta",s:"thegta6map.com, gtaside.com"},
  {c:"secret",n:"Monumento dei quattro cavalli",x:1092,y:1128,z:"Manifest Canyon (Kelly County nord)",
   why:"Inizio del mistero più grosso trovato finora: porta a una stanza segreta con oltre $60.000.",
@@ -494,7 +492,7 @@ const POI=[
   why:"Evento casuale: manifestanti attorno a un camion fermo con un orso polare dentro.",how:["Gira in auto sulle superstrade del centro","Trova i manifestanti attorno al camion","Scegli: liberi l'orso aprendo le porte, o no"],r:"Notizie e social del gioco ne parlano dopo",w:"Evento casuale, posizione indicativa.",s:"bgr.com"},
  {c:"secret",n:"Il bagno di Scarface",x:1585,y:3238,z:"Casa sul lato sud di Key Lento",
   why:"Citazione di Scarface: un bagno ricoperto di sangue.",how:["Entra nella casa sul lato sud di Key Lento","Vai in bagno"],r:"Easter egg",w:"Entrare fa scattare l'allarme della polizia. Niente motosega.",s:"bgr.com"},
- {c:"secret",n:"Radio segreta The Vault",x:1985,y:2070,z:"Nightclub The Vault, Downtown Vice City",
+ {c:"secret",n:"Radio segreta The Vault",g:[-775.5,471.2],x:1985,y:2070,z:"Nightclub The Vault, Downtown Vice City",
   why:"Sblocca una stazione radio nascosta, necessaria per il 100%.",how:["Entra nel Vault","Trova il poster","Scansionalo con l'app WAiNK del telefono"],r:"Stazione radio segreta",w:"Posizione indicativa dentro Downtown.",s:"bgr.com, redbull.com"}
 ];
 console.assert(POI_EN.length===POI.length,"POI_EN non allineato a POI");
@@ -508,90 +506,57 @@ const sector=(x,y)=>x===null?"--":"ABCDEFGHIJKLM"[Math.max(0,Math.min(12,Math.ro
 console.assert(sector(780,3340)==="L3"&&sector(1960,2050)==="G7","settori errati");
 POI.forEach((p,i)=>{p.id=i;p.ic=p.ic||CATS[p.c].i;p.sec=sector(p.x,p.y);console.assert(p.x===null||(p.x>0&&p.x<W&&p.y>0&&p.y<H),"POI fuori mappa",p.n)});
 
-// ---------- VIEW STATE ----------
-const mapEl=document.getElementById("map"),world=document.getElementById("world"),pinsEl=document.getElementById("pins"),spot=document.getElementById("spot");
-const V={s:1,x:0,y:0};let touched=false,cur=null;
-const MAXS=4.4; // oltre, anche i tasselli HD (4.47 px per unita') si sgranano
-// inquadra la terraferma (x 180..2700, y 300..3600)
-function fit(){const r=mapEl.getBoundingClientRect();const s=Math.max(.05,Math.min(r.width/2520,r.height/3300));return{s,x:(r.width-2520*s)/2-180*s,y:(r.height-3300*s)/2-300*s}}
-const pinNodes=[];
+// ---------- MAPPA (MapLibre + tasselli di GTAVIMap) ----------
+// I punti restano in px del poster ufficiale 2805x3840. Conversione:
+// poster px -> coordinate di gioco (affine calibrata su 26 punti noti, errore mediano ~130 m)
+// -> lng/lat con la stessa proiezione di jeanropke.github.io/GTAVIMap (baseZoom 8, origin 127/127, left -15872, top 13312, size 24576)
+const AF=[5.46809,-0.01814,-11308.27449,-0.10841,-5.51196,11568.99461];
+const toGame=(x,y)=>[AF[0]*x+AF[1]*y+AF[2],AF[3]*x+AF[4]*y+AF[5]];
+const fromGame=(gx,gy)=>{const a=gx-AF[2],b=gy-AF[5],d=AF[0]*AF[4]-AF[1]*AF[3];return[(AF[4]*a-AF[1]*b)/d,(AF[0]*b-AF[3]*a)/d]};
+const toLL=(x,y)=>{const[gx,gy]=toGame(x,y),u=(127+(gx+15872)/24576)/256,v=(127+(13312-gy)/24576)/256;return[u*360-180,Math.atan(Math.sinh(Math.PI*(1-2*v)))*180/Math.PI]};
+const fromLL=(lng,lat)=>{const v=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2;return fromGame(-15872+((lng+180)/360*256-127)*24576,13312-(v*256-127)*24576)};
+console.assert(Math.abs(fromLL(...toLL(1000,2000))[0]-1000)<.01,"conversione coordinate");
+// punti con coordinate di gioco esatte (g): ricavo x,y del poster per settore e conversione
+POI.forEach(p=>{if(p.g){[p.x,p.y]=fromGame(...p.g);p.sec=sector(p.x,p.y)}});
+const ll2=[toLL(180,300),toLL(2700,3600)],LAND=[[ll2[0][0],ll2[1][1]],[ll2[1][0],ll2[0][1]]];
+const mapEl=document.getElementById("map"),spot=document.getElementById("spot")||Object.assign(document.createElement("div"),{className:"spot",id:"spot"});
+let cur=null;
+const proto=new pmtiles.Protocol();maplibregl.addProtocol("pmtiles",proto.tile);
+const map=new maplibregl.Map({container:"gl",bounds:LAND,fitBoundsOptions:{padding:20},minZoom:7.5,maxZoom:17.5,
+  maxBounds:[[LAND[0][0]-.8,LAND[0][1]-.4],[LAND[1][0]+.8,LAND[1][1]+.4]],renderWorldCopies:false,
+  dragRotate:false,pitchWithRotate:false,touchPitch:false,scrollZoom:false,attributionControl:false,
+  style:{version:8,sources:{day:{type:"raster",url:"pmtiles://https://map-tiles.b-cdn.net/assets/gtavi/day.pmtiles",tileSize:256}},
+    layers:[{id:"sea",type:"background",paint:{"background-color":"#5aa0b5"}},{id:"day",type:"raster",source:"day"}]}});
+map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
+let moved=false;map.on("dragstart",()=>moved=true);map.on("zoomstart",e=>{if(e.originalEvent)moved=true});
+// finché l'utente non tocca la mappa, inquadra sempre tutta Leonida (il contenitore cambia misura dopo il caricamento)
+new ResizeObserver(()=>{map.resize();if(!moved&&cur===null)map.fitBounds(LAND,{padding:20,duration:0})}).observe(document.getElementById("gl"));
+map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Map: <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a> · Imagery © Rockstar Games'}),"bottom-right");
+const spotMk=new maplibregl.Marker({element:spot,anchor:"center",offset:[0,-30]});
+const pinNodes=[],markerEls=[];
 const SHAPE='<svg class="shape" viewBox="0 0 40 52"><path d="M20 50.5S3.5 31.5 3.5 19.5a16.5 16.5 0 0 1 33 0c0 12-16.5 31-16.5 31z" fill="var(--c)" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="19.5" r="12" fill="#100a1c" fill-opacity=".35"/></svg>';
 POI.filter(p=>p.x!==null).forEach((p,i)=>{
-  const b=document.createElement("button");b.className="pin";b.style.setProperty("--c",CATS[p.c].c);b.style.setProperty("--d",(i*30)+"ms");
+  p.ll=toLL(p.x,p.y);
+  const el=document.createElement("div"),b=document.createElement("button");b.className="pin";b.style.setProperty("--c",CATS[p.c].c);b.style.setProperty("--d",(i*30)+"ms");
   b.innerHTML=`<div class="p">${SHAPE}${I(p.ic,18,2.2)}</div><span class="tt"></span>`;
   b.addEventListener("click",e=>{e.stopPropagation();select(p.id,true)});
-  pinsEl.appendChild(b);pinNodes[p.id]=b;
+  el.appendChild(b);new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(p.ll).addTo(map);pinNodes[p.id]=b;markerEls[p.id]=el;
 });
-// etichette della griglia (il poster HD non ha la cornice numerata)
-const gridNodes=[];
-for(let c=0;c<9;c++)gridNodes.push([240+291*c,150,String(c+1)]);
-for(let r=0;r<13;r++)gridNodes.push([140,208+292*r,"ABCDEFGHIJKLM"[r]]);
-gridNodes.forEach(g=>{const e=document.createElement("div");e.className="grid-l";e.textContent=g[2];pinsEl.prepend(e);g.push(e)});
-
-// tasselli HD: livello 1 = 2.23 px/unita', livello 2 = 4.47 px/unita' (unita' = px del poster originale)
-const OX=89,OY=89,T=512,LV={1:{w:5869,h:8192},2:{w:11738,h:16384}};
-const loaded=new Set(),layers=[...world.querySelectorAll(".tl")];
-function tiles(){
-  const lv=V.s>2?2:V.s>.9?1:0;
-  layers.forEach(l=>l.style.display=+l.dataset.l<=lv?"":"none");
-  if(!lv)return;
-  const L=LV[lv],dx=L.w/2627,dy=L.h/3663,r=mapEl.getBoundingClientRect();
-  const wx0=-V.x/V.s,wy0=-V.y/V.s,wx1=(r.width-V.x)/V.s,wy1=(r.height-V.y)/V.s;
-  const c0=Math.max(0,Math.floor((wx0-OX)*dx/T)),c1=Math.min(Math.ceil(L.w/T)-1,Math.floor((wx1-OX)*dx/T));
-  const r0=Math.max(0,Math.floor((wy0-OY)*dy/T)),r1=Math.min(Math.ceil(L.h/T)-1,Math.floor((wy1-OY)*dy/T));
-  for(let c=c0;c<=c1;c++)for(let rr=r0;rr<=r1;rr++){
-    const k=lv+"/"+c+"_"+rr;if(loaded.has(k))continue;loaded.add(k);
-    const im=new Image();im.decoding="async";im.alt="";im.draggable=false;
-    // +0.6 unita' di sovrapposizione: niente righe tra i tasselli
-    Object.assign(im.style,{left:OX+c*T/dx+"px",top:OY+rr*T/dy+"px",width:Math.min(T,L.w-c*T)/dx+.6+"px",height:Math.min(T,L.h-rr*T)/dy+.6+"px"});
-    im.src=`assets/tiles/${k}.jpg`;layers[lv-1].appendChild(im);
-  }
-}
-let tq=0;
-function render(){
-  world.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
-  for(const p of POI){const n=pinNodes[p.id];if(n)n.style.transform=`translate(${p.x*V.s+V.x}px,${p.y*V.s+V.y}px)`}
-  for(const g of gridNodes)g[3].style.transform=`translate(${g[0]*V.s+V.x}px,${g[1]*V.s+V.y}px)`;
-  if(cur!==null&&POI[cur].x!==null)spot.style.transform=`translate(${POI[cur].x*V.s+V.x}px,${POI[cur].y*V.s+V.y}px)`;
-  if(!tq)tq=requestAnimationFrame(()=>{tq=0;tiles()});
-}
-const clamp=s=>Math.max(fit().s*.8,Math.min(MAXS,s));
-function zoomAt(f,cx,cy){const s=clamp(V.s*f),k=s/V.s;V.x=cx-(cx-V.x)*k;V.y=cy-(cy-V.y)*k;V.s=s;render()}
-let anim;
-// volo: zoom interpolato in scala logaritmica, il punto di mira scorre in linea retta
-function flyTo(t){touched=true;cancelAnimationFrame(anim);
-  const r=mapEl.getBoundingClientRect(),a={...V},ax=r.width/2,ay=r.height/2;
-  const aw=[(ax-a.x)/a.s,(ay-a.y)/a.s],tw=[(ax-t.x)/t.s,(ay-t.y)/t.s],t0=performance.now(),D=1300;
-  const step=now=>{let u=Math.min(1,(now-t0)/D);u=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
-    V.s=a.s*Math.pow(t.s/a.s,u);const wx=aw[0]+(tw[0]-aw[0])*u,wy=aw[1]+(tw[1]-aw[1])*u;V.x=ax-wx*V.s;V.y=ay-wy*V.s;render();
-    if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
-function focus(p){const r=mapEl.getBoundingClientRect(),wide=r.width>760;const s=Math.min(MAXS,Math.max(V.s,2.4));flyTo({s,x:(wide?(r.width-440)/2:r.width/2)-p.x*s,y:r.height*(wide?.56:.27)-p.y*s})}
-
-// pan / pinch / wheel
-const ptrs=new Map();let last=null,moved=0;
-mapEl.addEventListener("pointerdown",e=>{if(e.target.closest(".card,.ctrl,.pin"))return;touched=true;mapEl.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;cancelAnimationFrame(anim);mapEl.classList.add("drag")});
-mapEl.addEventListener("pointermove",e=>{
-  const r=mapEl.getBoundingClientRect();
-  document.getElementById("gps").textContent=t("sector")+" "+sector((e.clientX-r.left-V.x)/V.s,(e.clientY-r.top-V.y)/V.s);
-  if(!ptrs.has(e.pointerId))return;
-  const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)zoomAt(d/last,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);last=d;return}
-  V.x+=e.clientX-prev[0];V.y+=e.clientY-prev[1];moved+=Math.abs(e.clientX-prev[0])+Math.abs(e.clientY-prev[1]);render();
-});
-const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)last=null;if(!ptrs.size)mapEl.classList.remove("drag")};
-mapEl.addEventListener("pointerup",up);mapEl.addEventListener("pointercancel",up);
+function focus(p){const r=mapEl.getBoundingClientRect(),wide=r.width>760;map.flyTo({center:p.ll,zoom:Math.max(map.getZoom(),15),offset:wide?[-220,60]:[0,-r.height*.2],speed:1.3,curve:1.6,essential:true})}
+// Ctrl/Cmd + rotella = zoom (il pinch del trackpad arriva come wheel+ctrlKey); la rotella da sola scorre la pagina
 const zhint=document.getElementById("zhint");let zht;
 if(/Mac|iPhone|iPad/.test(navigator.platform))document.getElementById("zkey").textContent="⌘";
 mapEl.addEventListener("wheel",e=>{
+  if(e.target.closest(".card,.side"))return;
   if(!e.ctrlKey&&!e.metaKey){zhint.classList.add("on");clearTimeout(zht);zht=setTimeout(()=>zhint.classList.remove("on"),1200);return}
-  e.preventDefault();touched=true;zhint.classList.remove("on");const r=mapEl.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0025),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-const center=f=>{const r=mapEl.getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)};
+  e.preventDefault();zhint.classList.remove("on");const r=mapEl.getBoundingClientRect();
+  map.zoomTo(map.getZoom()-e.deltaY*.004,{around:map.unproject([e.clientX-r.left,e.clientY-r.top]),duration:0})},{passive:false});
+map.on("mousemove",e=>{const[x,y]=fromLL(e.lngLat.lng,e.lngLat.lat);document.getElementById("gps").textContent=t("sector")+" "+sector(x,y)});
 document.getElementById("zin").innerHTML=I("plus",20,2.2);document.getElementById("zout").innerHTML=I("minus",20,2.2);document.getElementById("zre").innerHTML=I("fit",20,1.9);
-document.getElementById("zin").onclick=()=>center(1.5);
-document.getElementById("zout").onclick=()=>center(1/1.5);
-document.getElementById("zre").onclick=()=>{closeCard();flyTo(fit())};
-mapEl.addEventListener("click",e=>{if(moved<5&&!e.target.closest(".card,.ctrl,.pin"))closeCard()});
-new ResizeObserver(()=>{if(!touched)Object.assign(V,fit());render()}).observe(mapEl);
+document.getElementById("zin").onclick=()=>map.zoomIn();
+document.getElementById("zout").onclick=()=>map.zoomOut();
+document.getElementById("zre").onclick=()=>{closeCard();map.fitBounds(LAND,{padding:20})};
+map.on("click",()=>closeCard());
 
 // ---------- SIDEBAR / CARD ----------
 const on=new Set(Object.keys(CATS)),listEl=document.getElementById("list"),card=document.getElementById("card"),q=document.getElementById("q"),chipsEl=document.getElementById("chips");
@@ -618,9 +583,9 @@ function refresh(){
 listEl.addEventListener("click",e=>{const b=e.target.closest(".item");if(b)select(+b.dataset.id,true)});
 function select(id,fly){
   const p=tx(POI[id]),C=CATS[p.c];cur=id;
-  pinNodes.forEach(n=>n&&n.classList.remove("act"));
-  const hasPin=!!pinNodes[id];if(hasPin)pinNodes[id].classList.add("act");
-  pinsEl.classList.toggle("focus",hasPin);spot.style.setProperty("--c",C.c);spot.classList.toggle("on",hasPin);
+  pinNodes.forEach(n=>n&&n.classList.remove("act"));markerEls.forEach(e=>e&&(e.style.zIndex=""));
+  const hasPin=!!pinNodes[id];if(hasPin){pinNodes[id].classList.add("act");markerEls[id].style.zIndex=10;spotMk.setLngLat(POI[id].ll).addTo(map)}
+  mapEl.classList.toggle("focus",hasPin);spot.style.setProperty("--c",C.c);spot.classList.toggle("on",hasPin);
   card.style.setProperty("--c",C.c);card.style.setProperty("--img",`url(${C.img})`);
   card.innerHTML=`<div class="head"><button class="x" aria-label="${t("close")}">${I("x",16)}</button></div><div class="body">
   <div class="cat-l">${I(p.ic,15)} ${cn(p.c)} · ${t("sec")} ${p.sec}${tag(p)}</div>
@@ -630,11 +595,11 @@ function select(id,fly){
   <div class="reward">${I("trophy",17)}<span>${esc(p.r)}</span></div>${p.w?`<div class="warn">${I("warn",15)}<span>${esc(p.w)}</span></div>`:""}
   <div class="src">${t("src")}: ${esc(p.s)}</div></div>`;
   card.querySelector(".x").onclick=closeCard;card.scrollTop=0;
-  card.classList.add("open");refresh();render();
+  card.classList.add("open");refresh();
   const it=listEl.querySelector(".item.act");if(it)it.scrollIntoView({block:"nearest",behavior:"smooth"});
   if(fly&&hasPin)focus(POI[id]);
 }
-function closeCard(){card.classList.remove("open");cur=null;pinNodes.forEach(n=>n&&n.classList.remove("act"));pinsEl.classList.remove("focus");spot.classList.remove("on");refresh()}
+function closeCard(){if(cur===null&&!card.classList.contains("open"))return;card.classList.remove("open");cur=null;pinNodes.forEach(n=>n&&n.classList.remove("act"));markerEls.forEach(e=>e&&(e.style.zIndex=""));mapEl.classList.remove("focus");spot.classList.remove("on");spotMk.remove();refresh()}
 addEventListener("keydown",e=>{if(e.key==="Escape")closeCard()});
 
 // category cards -> filtra la mappa
@@ -663,7 +628,7 @@ function setLang(l){
 }
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 setLang(LANG);
-Object.assign(V,fit());render();refresh();
+refresh();
 document.querySelectorAll("[data-count]").forEach(el=>{const n=count(el.dataset.count),t0=performance.now()+900;
   const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/1200));el.textContent=Math.round(n*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.1});
