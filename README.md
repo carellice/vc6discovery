@@ -74,7 +74,7 @@ docs/             screenshot per questo README
 
 - **Fan site non ufficiale**, non affiliato a Rockstar Games o Take-Two.
 - Immagini della mappa © Rockstar Games. Tasselli e coordinate di gioco da [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) di jeanropke, caricati dal suo CDN.
-- 38 punti usano le coordinate esatte del gioco; gli altri sono convertiti dal poster ufficiale (errore medio ~130 m) e controllati a vista.
+- 51 punti usano le coordinate esatte del gioco; gli altri sono convertiti dal poster ufficiale (errore medio ~130 m) e controllati a vista.
 - I dati vengono da guide e video della community (fine novembre 2026) e **non sono verificati in gioco**. I glitch possono essere chiusi da una patch in qualsiasi momento.
 - Alcuni glitch dei vestiti sono segnati come contenuto per adulti (18+).
 
@@ -137,6 +137,6 @@ docs/             screenshots for this README
 
 - **Unofficial fan site**, not affiliated with Rockstar Games or Take-Two.
 - Map imagery © Rockstar Games. Tiles and game coordinates from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke, loaded from its CDN.
-- 38 spots use exact in-game coordinates; the others are converted from the official poster (~130 m average error) and checked by eye.
+- 51 spots use exact in-game coordinates; the others are converted from the official poster (~130 m average error) and checked by eye.
 - Data comes from community guides and videos (late November 2026) and is **not verified in-game**. Glitches can be patched at any time.
 - Some clothing glitches are marked as adult content (18+).
