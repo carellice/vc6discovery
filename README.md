@@ -35,7 +35,8 @@ Ogni punto ha una scheda con **perché vale il viaggio**, **come si fa passo per
 ### Funzioni
 
 - Mappa del gioco dettagliata fino alle singole strade ed edifici (tasselli di [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), con MapLibre)
-- Zoom con i tasti +/−, pinch su touch e trackpad, oppure **Ctrl + rotella** (la rotella da sola scorre la pagina)
+- Mappa su una pagina a parte a tutto schermo (`map.html`): zoom con rotella, pinch o tasti +/−
+- Le schede categoria della home aprono la mappa già filtrata (es. `map.html?c=secret`)
 - Clic su un punto: la mappa vola lì, lo evidenzia e sbiadisce gli altri
 - Filtri per categoria, ricerca, settore della griglia (es. **G8**) per ogni punto
 - Stato dei glitch: **Funziona**, **Incerto**, **Patchato**
@@ -56,7 +57,10 @@ python -m http.server 8000
 ### Struttura
 
 ```
-index.html        pagina, stile, mappa (MapLibre) e dati dei punti (in italiano)
+index.html        home: presentazione, categorie, regole
+map.html          mappa a tutto schermo (MapLibre), lista, filtri e schede
+data.js           dati dei punti (in italiano), icone, coordinate, cambio lingua
+style.css         stile di entrambe le pagine
 i18n.js           testi dell'interfaccia (it/en) e traduzione inglese dei punti
 favicon.ico
 assets/
@@ -67,15 +71,15 @@ docs/             screenshot per questo README
 
 ### Aggiungere un punto
 
-1. In `index.html`, aggiungi un oggetto all'array `POI`: categoria (`c`), nome (`n`), posizione: `g:[x,y]` in coordinate di gioco (le trovi nei dati di GTAVIMap) oppure `x`,`y` in pixel del poster ufficiale 2805×3840, zona (`z`), `why`, passi (`how`), premio (`r`), avviso (`w`, facoltativo), fonti (`s`). Per i glitch aggiungi `st`: `ok`, `maybe` o `no`.
+1. In `data.js`, aggiungi un oggetto all'array `POI`: categoria (`c`), nome (`n`), posizione: `g:[x,y]` in coordinate di gioco (le trovi nei dati di GTAVIMap) oppure `x`,`y` in pixel del poster ufficiale 2805×3840, zona (`z`), `why`, passi (`how`), premio (`r`), avviso (`w`, facoltativo), fonti (`s`). Per i glitch aggiungi `st`: `ok`, `maybe` o `no`.
 2. In `i18n.js`, aggiungi la traduzione inglese in `POI_EN` **nella stessa posizione**. Se gli array non sono allineati, la console lo segnala.
 
 ### Avvertenze
 
 - **Fan site non ufficiale**, non affiliato a Rockstar Games o Take-Two.
 - Immagini della mappa © Rockstar Games. Tasselli e coordinate di gioco da [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) di jeanropke, caricati dal suo CDN.
-- 51 punti usano le coordinate esatte del gioco; gli altri sono convertiti dal poster ufficiale (errore medio ~130 m) e controllati a vista.
-- I dati vengono da guide e video della community (fine novembre 2026) e **non sono verificati in gioco**. I glitch possono essere chiusi da una patch in qualsiasi momento.
+- 83 punti su 95 usano le coordinate esatte del gioco; gli altri sono convertiti dal poster ufficiale (errore medio ~130 m) e controllati a vista.
+- I dati vengono da guide e video della community (fine novembre / inizio dicembre 2026), compresi post di r/GTA6 riportati dalle guide, e **non sono verificati in gioco**. I glitch possono essere chiusi da una patch in qualsiasi momento.
 - Alcuni glitch dei vestiti sono segnati come contenuto per adulti (18+).
 
 ---
@@ -98,7 +102,8 @@ Every spot has a card with **why it's worth the trip**, **step-by-step how-to**,
 ### Features
 
 - In-game map detailed down to single streets and buildings (tiles from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), with MapLibre)
-- Zoom with the +/− buttons, pinch on touch screens and trackpads, or **Ctrl + scroll** (plain scrolling scrolls the page)
+- Map on its own full-screen page (`map.html`): zoom with the scroll wheel, a pinch or the +/− buttons
+- The category cards on the home page open the map already filtered (e.g. `map.html?c=secret`)
 - Click a spot: the map flies there, highlights it and fades the others
 - Category filters, search, grid sector (e.g. **G8**) for every spot
 - Glitch status: **Works**, **Unclear**, **Patched**
@@ -119,7 +124,10 @@ python -m http.server 8000
 ### Structure
 
 ```
-index.html        page, styles, map (MapLibre) and spot data (in Italian)
+index.html        home: intro, categories, rules
+map.html          full-screen map (MapLibre), list, filters and cards
+data.js           spot data (in Italian), icons, coordinates, language switch
+style.css         styles for both pages
 i18n.js           UI strings (it/en) and English translation of the spots
 favicon.ico
 assets/
@@ -130,13 +138,13 @@ docs/             screenshots for this README
 
 ### Adding a spot
 
-1. In `index.html`, add an object to the `POI` array: category (`c`), name (`n`), position: `g:[x,y]` in game coordinates (as in the GTAVIMap data) or `x`,`y` in pixels of the 2805×3840 official poster, area (`z`), `why`, steps (`how`), reward (`r`), warning (`w`, optional), sources (`s`). For glitches add `st`: `ok`, `maybe` or `no`.
+1. In `data.js`, add an object to the `POI` array: category (`c`), name (`n`), position: `g:[x,y]` in game coordinates (as in the GTAVIMap data) or `x`,`y` in pixels of the 2805×3840 official poster, area (`z`), `why`, steps (`how`), reward (`r`), warning (`w`, optional), sources (`s`). For glitches add `st`: `ok`, `maybe` or `no`.
 2. In `i18n.js`, add the English translation to `POI_EN` **at the same position**. If the arrays drift apart, the console tells you.
 
 ### Disclaimer
 
 - **Unofficial fan site**, not affiliated with Rockstar Games or Take-Two.
 - Map imagery © Rockstar Games. Tiles and game coordinates from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke, loaded from its CDN.
-- 51 spots use exact in-game coordinates; the others are converted from the official poster (~130 m average error) and checked by eye.
-- Data comes from community guides and videos (late November 2026) and is **not verified in-game**. Glitches can be patched at any time.
+- 83 of 95 spots use exact in-game coordinates; the others are converted from the official poster (~130 m average error) and checked by eye.
+- Data comes from community guides and videos (late November / early December 2026), including r/GTA6 posts quoted by the guides, and is **not verified in-game**. Glitches can be patched at any time.
 - Some clothing glitches are marked as adult content (18+).
